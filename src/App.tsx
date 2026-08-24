@@ -127,7 +127,7 @@ export default function App() {
 
   return (
     <div className="min-h-svh bg-zinc-100 text-zinc-900">
-      <header className="sticky top-0 z-10 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur">
         <div className="mx-auto max-w-6xl px-5 py-2 sm:px-8 sm:py-2">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <div className="min-w-0">
