@@ -95,11 +95,15 @@ export default function App() {
   function exportSession() {
     const data = JSON.stringify(state, null, 2)
     const blob = new Blob([data], { type: 'application/json' })
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+    const stamp = stampName().replace(/[: ]/g, '-')
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `code-label-session-${stamp}.json`
+    const named = setName.trim()
+    const base = named
+      ? named.replace(/[\\/:*?"<>|]+/g, '-')
+      : 'Default-Session'
+    link.download = `${base}-${stamp}.json`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -120,8 +124,12 @@ export default function App() {
         )
       ) throw new Error('Invalid session')
       setState(imported)
-      setSelectedSetId('')
-      setSetName('')
+      const name = file.name.replace(/\.json$/i, '').trim() || stampName()
+      const next = saveSet(localSetStore, { name, session: imported })
+      setSets(next)
+      const saved = next.find((s) => s.name === name)
+      setSelectedSetId(saved?.id ?? '')
+      setSetName(name)
     }).catch(() => alert('That file does not contain a valid session.'))
   }
 
