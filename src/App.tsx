@@ -7,7 +7,7 @@ import {
 } from './session/session'
 import { encode } from './encoder/bwip'
 import { deleteSet, loadSet, saveSet, type LabelSet } from './sets/sets'
-import { loadDraft, localSetStore, saveDraft } from './sets/localStore'
+import { localSetStore } from './sets/localStore'
 
 const TYPES: { value: CodeType; label: string; hint: string }[] = [
   { value: '2', label: 'Code 39', hint: '2' },
@@ -26,7 +26,7 @@ const NATIVE: Record<CodeType, { w: number; h: number }> = {
 }
 
 export default function App() {
-  const [state, setState] = useState<SessionState>(() => loadDraft() ?? createInitialState())
+  const [state, setState] = useState<SessionState>(() => createInitialState())
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<{ src: string; w: number; h: number } | null>(null)
   const [sets, setSets] = useState<LabelSet[]>(() => localSetStore.load())
@@ -35,6 +35,9 @@ export default function App() {
   const [sessionPickerOpen, setSessionPickerOpen] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
 
+  // The editor state is in memory only. Nothing here writes to storage; the only
+  // ways session data reaches storage are the Save button (persistNamed) and the
+  // Delete button (deleteSet).
   function apply(event: Parameters<typeof sessionReducer>[1]) {
     const next = sessionReducer(state, event, encode)
     if (next instanceof Promise) {
@@ -47,10 +50,6 @@ export default function App() {
       setState(next)
     }
   }
-
-  useEffect(() => {
-    saveDraft(state)
-  }, [state])
 
   useEffect(() => {
     if (!preview) return
@@ -79,10 +78,6 @@ export default function App() {
     const nextSession = sets.find((set) => set.id === id)
     if (!nextSession || nextSession.id === selectedSetId) return
 
-    const currentSession = sets.find((set) => set.id === selectedSetId)
-    if (currentSession) {
-      setSets(saveSet(localSetStore, { name: currentSession.name, session: state, id: currentSession.id }))
-    }
     const loaded = loadSet(localSetStore, nextSession.id)
     if (loaded.rows.length) {
       setState(loaded)
@@ -124,11 +119,9 @@ export default function App() {
         )
       ) throw new Error('Invalid session')
       setState(imported)
+      // Importing only loads into the editor; it is not a save. Use Save to keep it.
       const name = file.name.replace(/\.json$/i, '').trim() || stampName()
-      const next = saveSet(localSetStore, { name, session: imported })
-      setSets(next)
-      const saved = next.find((s) => s.name === name)
-      setSelectedSetId(saved?.id ?? '')
+      setSelectedSetId('')
       setSetName(name)
     }).catch(() => alert('That file does not contain a valid session.'))
   }
