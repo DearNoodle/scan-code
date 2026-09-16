@@ -129,7 +129,7 @@ export default function App() {
   return (
     <div className="min-h-svh bg-zinc-100 text-zinc-900">
       <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur">
-        <div className="mx-auto max-w-7xl px-5 py-2 sm:px-8 sm:py-2">
+        <div className="mx-auto w-full px-5 py-2 sm:px-8 sm:py-2">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <div className="min-w-0">
               <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Code Label Tool</h1>
@@ -216,7 +216,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-5 py-6 pb-20 sm:px-8 sm:py-8 lg:grid-cols-2 xl:grid-cols-3">
+      <main className="mx-auto grid w-full grid-cols-[repeat(auto-fill,minmax(min(100%,32rem),1fr))] gap-5 px-5 py-6 pb-20 sm:px-8 sm:py-8 min-[1600px]:grid-cols-[repeat(3,minmax(32rem,1fr))]">
         {state.rows.map((row, index) => {
           const native = NATIVE[row.type]
           return (
@@ -224,7 +224,7 @@ export default function App() {
               key={row.id}
               className="flex min-w-0 items-stretch gap-2 rounded-xl border border-zinc-200 bg-white p-2 shadow-sm"
             >
-              <div className="flex w-40 shrink-0 flex-col gap-1.5 sm:w-44">
+              <div className="flex w-48 shrink-0 flex-col gap-1.5 sm:w-52">
                 <select
                   aria-label="type"
                   className="w-full rounded-md border border-zinc-300 bg-white px-1.5 py-1 text-xs"
@@ -264,7 +264,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="relative min-h-0 min-w-0 flex-1 self-stretch">
+              <div className="relative min-h-0 min-w-64 flex-1 self-stretch">
                 <div
                   className={`absolute inset-0 flex items-center justify-center overflow-hidden rounded-lg border bg-white ${row.error
                     ? 'border-red-200 bg-red-50'
