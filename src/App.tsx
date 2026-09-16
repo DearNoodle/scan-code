@@ -129,7 +129,7 @@ export default function App() {
   return (
     <div className="min-h-svh bg-zinc-100 text-zinc-900">
       <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-5 py-2 sm:px-8 sm:py-2">
+        <div className="mx-auto max-w-7xl px-5 py-2 sm:px-8 sm:py-2">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <div className="min-w-0">
               <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Code Label Tool</h1>
@@ -216,7 +216,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-5 py-6 pb-20 sm:px-8 sm:py-8 lg:grid-cols-2">
+      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-5 py-6 pb-20 sm:px-8 sm:py-8 lg:grid-cols-2 xl:grid-cols-3">
         {state.rows.map((row, index) => {
           const native = NATIVE[row.type]
           return (
