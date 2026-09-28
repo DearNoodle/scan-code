@@ -31,9 +31,19 @@ export default function App() {
   const [preview, setPreview] = useState<{ src: string; w: number; h: number } | null>(null)
   const [sets, setSets] = useState<LabelSet[]>(() => localSetStore.load())
   const [setName, setSetName] = useState('')
-  const [selectedSetId, setSelectedSetId] = useState('')
   const [sessionPickerOpen, setSessionPickerOpen] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
+  const sessionBarRef = useRef<HTMLDivElement>(null)
+
+  // The name is the document's identity: a set with this name is what Save
+  // would overwrite and what Delete would remove, so both are derived from it
+  // instead of kept in a separate hidden selection.
+  const trimmedName = setName.trim()
+  const targetSet = trimmedName ? sets.find((set) => set.name === trimmedName) : undefined
+  const isSaved =
+    !!targetSet &&
+    targetSet.rows.length === state.rows.length &&
+    targetSet.rows.every((row, i) => row.type === state.rows[i].type && row.data === state.rows[i].data)
 
   // The editor state is in memory only. Nothing here writes to storage; the only
   // ways session data reaches storage are the Save button (persistNamed) and the
@@ -60,6 +70,24 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [preview])
 
+  useEffect(() => {
+    if (!sessionPickerOpen) return
+    function onDown(e: MouseEvent) {
+      if (sessionBarRef.current && !sessionBarRef.current.contains(e.target as Node)) {
+        setSessionPickerOpen(false)
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSessionPickerOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [sessionPickerOpen])
+
   function stampName(): string {
     const now = new Date()
     const pad = (n: number) => String(n).padStart(2, '0')
@@ -67,24 +95,33 @@ export default function App() {
   }
 
   function persistNamed() {
-    const name = setName.trim() || stampName()
-    const next = saveSet(localSetStore, { name, session: state, id: selectedSetId || undefined })
-    setSets(next)
-    const saved = next.find((s) => s.id === selectedSetId || s.name === name)
-    if (saved) setSelectedSetId(saved.id)
+    const name = trimmedName || stampName()
+    setSets(saveSet(localSetStore, { name, session: state }))
+    // Show the name that was actually stored, so a timestamped save is not
+    // left looking like an unsaved draft.
+    setSetName(name)
   }
 
   function selectSession(id: string) {
-    const nextSession = sets.find((set) => set.id === id)
-    if (!nextSession || nextSession.id === selectedSetId) return
-
-    const loaded = loadSet(localSetStore, nextSession.id)
-    if (loaded.rows.length) {
-      setState(loaded)
-      setSelectedSetId(nextSession.id)
-      setSetName(nextSession.name)
+    const opened = sets.find((set) => set.id === id)
+    if (!opened) return
+    // Opening the session already on screen would only throw away generated
+    // images, so leave it alone; opening it while edited reverts to the save.
+    if (opened.name === trimmedName && isSaved) {
       setSessionPickerOpen(false)
+      return
     }
+    const loaded = loadSet(localSetStore, id)
+    if (!loaded.rows.length) return
+    setState(loaded)
+    setSetName(opened.name)
+    setSessionPickerOpen(false)
+  }
+
+  function deleteSession() {
+    if (!targetSet) return
+    setSets(deleteSet(localSetStore, targetSet.id))
+    setSetName('')
   }
 
   function exportSession() {
@@ -121,96 +158,159 @@ export default function App() {
       setState(imported)
       // Importing only loads into the editor; it is not a save. Use Save to keep it.
       const name = file.name.replace(/\.json$/i, '').trim() || stampName()
-      setSelectedSetId('')
       setSetName(name)
     }).catch(() => alert('That file does not contain a valid session.'))
   }
 
   return (
     <div className="min-h-svh bg-zinc-100 text-zinc-900">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur">
-        <div className="mx-auto w-full px-5 py-2 sm:px-8 sm:py-2">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Code Label Tool</h1>
-              <p className="mt-0.5 text-sm text-zinc-500">Type a payload, generate, scan off the screen.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button type="button" disabled={busy} className="ui-primary rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50" onClick={() => apply({ type: 'GENERATE_ALL' })}>
-                {busy ? 'Generating…' : 'Generate all'}
-              </button>
-              <button type="button" className="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => apply({ type: 'DELETE_ALL' })}>
-                Reset
-              </button>
-            </div>
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/92 backdrop-blur">
+        {/* Row 1 — what this tool is, and the one action that runs it. */}
+        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-2.5 sm:px-8">
+          <div className="flex min-w-0 items-baseline gap-3">
+            <h1 className="text-lg font-semibold tracking-tight text-zinc-900 sm:text-xl">Code Label Tool</h1>
+            <p className="hidden truncate text-[13px] text-zinc-500 sm:block">
+              Type a payload, generate, scan off the screen.
+            </p>
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-2">
-            <div className="flex items-center gap-2">
-              <input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => {
+          <div className="flex items-center gap-2.5">
+            <span className="hidden text-[13px] tabular-nums text-zinc-500 sm:block">
+              {state.rows.length} {state.rows.length === 1 ? 'label' : 'labels'}
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              className="ui-primary h-8 rounded-md px-3.5 text-[13px] font-medium text-white disabled:opacity-50"
+              onClick={() => apply({ type: 'GENERATE_ALL' })}
+            >
+              {busy ? 'Generating…' : 'Generate all'}
+            </button>
+            <button
+              type="button"
+              className="h-8 rounded-md px-3 text-[13px] font-medium text-red-600 hover:bg-red-50 hover:text-red-700"
+              title="Remove every label and start over from one empty QR row"
+              onClick={() => apply({ type: 'DELETE_ALL' })}
+            >
+              Clear labels
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2 — the document bar: what is open, whether it is saved, and
+            every way to open, keep, or move it. */}
+        <div className="border-t border-zinc-200 bg-zinc-50">
+          <div className="mx-auto flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2 sm:px-8">
+            <span className="eyebrow">Session</span>
+
+            {/* What is open right now. */}
+            <div ref={sessionBarRef} className="relative flex shrink-0 items-center">
+              <div className="seg">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={sessionPickerOpen}
+                  title={sets.length ? `Open a saved session (${sets.length})` : 'No saved sessions yet'}
+                  onClick={() => setSessionPickerOpen((open) => !open)}
+                >
+                  Open
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="ml-1 h-3.5 w-3.5" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                  {sets.length > 0 ? (
+                    <span className="ml-1 text-[11px] tabular-nums text-zinc-500">{sets.length}</span>
+                  ) : null}
+                </button>
+                <input
+                  aria-label="session name"
+                  placeholder="Name this session"
+                  value={setName}
+                  onChange={(e) => setSetName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') persistNamed() }}
+                />
+                {trimmedName ? (
+                  <button
+                    type="button"
+                    aria-label="Clear session name"
+                    title="Clear the session name"
+                    className="seg-icon"
+                    onClick={() => setSetName('')}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                ) : null}
+              </div>
+              {sessionPickerOpen && (
+                <div className="absolute top-full left-0 z-40 mt-1 max-h-56 w-72 overflow-y-auto rounded-lg border border-zinc-300 bg-white py-1 shadow-lg">
+                  {sets.length ? sets.map((set) => (
+                    <button
+                      key={set.id}
+                      type="button"
+                      className={`block w-full truncate px-3 py-1.5 text-left text-[13px] hover:bg-zinc-100 ${set.name === trimmedName ? 'font-medium text-zinc-900' : 'text-zinc-700'}`}
+                      onClick={() => selectSession(set.id)}
+                    >
+                      {set.name} <span className="text-zinc-400">({set.rows.length})</span>
+                    </button>
+                  )) : <span className="block px-3 py-1.5 text-[13px] text-zinc-500">No saved sessions yet</span>}
+                </div>
+              )}
+            </div>
+
+            {/* Whether the open document matches what is saved, then the commit. */}
+            <div className="seg shrink-0">
+              <span
+                className={`seg-status ${isSaved ? 'is-saved' : 'is-dirty'}`}
+                title={
+                  isSaved
+                    ? `Every label here matches the saved session “${trimmedName}”.`
+                    : targetSet
+                      ? `“${trimmedName}” is saved, but these labels have changed since.`
+                      : 'Not saved yet. Save will create a new session.'
+                }
+              >
+                {isSaved ? 'Saved' : 'Unsaved'}
+              </span>
+              <button
+                type="button"
+                className="seg-save"
+                title={targetSet ? `Overwrite “${targetSet.name}” with these labels` : 'Save these labels as a new session'}
+                onClick={persistNamed}
+              >
+                {targetSet ? 'Update' : 'Save'}
+              </button>
+              <button
+                type="button"
+                className="seg-danger"
+                disabled={!targetSet}
+                title={targetSet ? `Delete “${targetSet.name}” from saved sessions. The labels stay in the editor.` : 'Nothing is saved under this name yet'}
+                onClick={deleteSession}
+              >
+                Delete
+              </button>
+            </div>
+
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
                 const file = e.target.files?.[0]
                 if (file) importSession(file)
                 e.target.value = ''
-              }} />
-              <button type="button" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50" onClick={() => importInputRef.current?.click()}>
-                Import
+              }}
+            />
+
+            {/* Moving the document in and out of the browser as a file. */}
+            <div className="seg ml-auto shrink-0">
+              <button type="button" title="Load a session from a JSON file" onClick={() => importInputRef.current?.click()}>
+                Import…
               </button>
-              <button type="button" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50" onClick={exportSession}>
-                Export
+              <button type="button" title="Download these labels as a JSON file" onClick={exportSession}>
+                Export…
               </button>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="relative flex items-stretch overflow-visible rounded-lg border border-zinc-300 bg-white">
-                <input
-                  aria-label="session name"
-                  placeholder="New session name"
-                  className="w-44 rounded-l-lg bg-transparent px-3 py-2 text-sm outline-none focus:bg-zinc-50 sm:w-56"
-                  value={setName}
-                  onChange={(e) => {
-                    const name = e.target.value
-                    setSetName(name)
-                    if (name !== sets.find((set) => set.id === selectedSetId)?.name) setSelectedSetId('')
-                  }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') persistNamed() }}
-                />
-                <button
-                  type="button"
-                  aria-label="clear session name"
-                  title="Clear session name"
-                  className="border-l border-zinc-200 px-2 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
-                  onClick={() => {
-                    setSetName('')
-                    setSelectedSetId('')
-                    setSessionPickerOpen(false)
-                  }}
-                >
-                  ×
-                </button>
-                <button
-                  type="button"
-                  aria-label="select session"
-                  title="Select session"
-                  className="border-l border-zinc-200 px-2 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
-                  onClick={() => setSessionPickerOpen((open) => !open)}
-                >
-                  ▾
-                </button>
-                {sessionPickerOpen && (
-                  <div className="absolute right-0 top-full z-20 mt-1 max-h-56 min-w-full overflow-y-auto rounded-lg border border-zinc-300 bg-white py-1 shadow-lg">
-                    {sets.length ? sets.map((set) => (
-                      <button key={set.id} type="button" className="block w-full px-3 py-1.5 text-left text-sm text-zinc-700 hover:bg-zinc-50" onClick={() => selectSession(set.id)}>
-                        {set.name} <span className="text-zinc-400">({set.rows.length})</span>
-                      </button>
-                    )) : <span className="block px-3 py-1.5 text-sm text-zinc-400">No saved sessions</span>}
-                  </div>
-                )}
-              </div>
-              <button type="button" aria-label="create session" title="Create session" className="border-l border-zinc-200 px-2.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-40" onClick={persistNamed}>Save</button>
-              <button type="button" aria-label="delete session" title="Delete session" disabled={!selectedSetId} className="border-l border-zinc-200 px-2.5 text-sm text-red-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-30" onClick={() => {
-                if (!selectedSetId) return
-                setSets(deleteSet(localSetStore, selectedSetId))
-                setSelectedSetId('')
-                setSetName('')
-              }}>Delete</button>
             </div>
           </div>
         </div>

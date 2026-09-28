@@ -135,6 +135,138 @@ button:disabled {
   color: #78350f;
 }
 
+/* Header toolbar language: a micro label names each group, and .seg joins a
+   group's controls into one connected strip instead of loose bordered buttons. */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #71717a;
+  user-select: none;
+}
+
+.seg {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  box-shadow: 0 1px 1px rgb(24 24 27 / 4%);
+}
+
+.seg > * {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #3f3f46;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.seg > * + * {
+  border-left: 1px solid #e4e4e7;
+}
+
+.seg > :first-child {
+  border-radius: 7px 0 0 7px;
+}
+
+.seg > :last-child {
+  border-radius: 0 7px 7px 0;
+}
+
+.seg > button {
+  flex: none;
+}
+
+.seg > button:hover:not(:disabled) {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+.seg > :focus-visible {
+  outline: 3px solid rgb(16 185 129 / 28%);
+  outline-offset: -2px;
+}
+
+.seg input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.seg input:hover,
+.seg input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.seg .seg-icon {
+  padding: 0 9px;
+  color: #71717a;
+}
+
+.seg .seg-icon:hover:not(:disabled) {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+.seg .seg-save {
+  padding: 0 14px;
+  background: #047857;
+  color: #fff;
+  font-weight: 600;
+}
+
+.seg .seg-save:hover:not(:disabled) {
+  background: #065f46;
+}
+
+.seg .seg-danger {
+  color: #dc2626;
+}
+
+.seg .seg-danger:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.seg .seg-danger:disabled {
+  color: #a1a1aa;
+}
+
+/* State of the open document, shown as a tinted segment next to Save. */
+.seg .seg-status {
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: default;
+}
+
+.seg .seg-status.is-saved {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.seg .seg-status.is-dirty {
+  background: #fffbeb;
+  color: #92400e;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
