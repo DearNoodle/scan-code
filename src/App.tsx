@@ -407,12 +407,12 @@ export default function App() {
                   ))}
                 </select>
 
-                <div className="relative">
+                <div className="flex h-14 overflow-hidden rounded-md border border-zinc-300 bg-white focus-within:border-zinc-900">
                   <textarea
                     aria-label="data"
                     rows={2}
                     placeholder="Enter Barcode Value"
-                    className="h-14 w-full resize-none rounded-md border border-zinc-300 bg-white py-1 pr-6 pl-2 font-mono leading-3 outline-none focus:border-zinc-900"
+                    className="h-full min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1 font-mono leading-3 shadow-none outline-none focus:ring-0"
                     style={{ fontSize: '12px', lineHeight: '15px' }}
                     value={row.data}
                     onChange={(e) =>
@@ -427,12 +427,12 @@ export default function App() {
                     }}
                   />
                   {row.data.length > 0 ? (
-                    <>
+                    <div className="flex w-6 shrink-0 flex-col items-center justify-between border-l border-zinc-100 bg-zinc-50/70 py-1">
                       <button
                         type="button"
                         aria-label="expand payload"
                         title="View or edit full payload"
-                        className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                        className="flex h-5 w-5 items-center justify-center rounded text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800"
                         onClick={() => setEditingRowId(row.id)}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3" aria-hidden="true">
@@ -442,10 +442,10 @@ export default function App() {
                           <line x1="3" y1="21" x2="10" y2="14" />
                         </svg>
                       </button>
-                      <span className="pointer-events-none absolute right-1.5 bottom-1 font-mono text-[10px] tabular-nums text-zinc-400">
+                      <span className="font-mono text-[9px] leading-none tabular-nums text-zinc-400">
                         {row.data.length}
                       </span>
-                    </>
+                    </div>
                   ) : null}
                 </div>
 
