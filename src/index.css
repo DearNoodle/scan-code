@@ -2,8 +2,8 @@
 
 :root {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #18181b;
-  background: #f4f4f5;
+  color: #09090b;
+  background: #f8fafc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -265,6 +265,11 @@ button:disabled {
 .seg .seg-status.is-dirty {
   background: #fffbeb;
   color: #92400e;
+}
+
+.barcode-crisp {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 @media (prefers-reduced-motion: reduce) {
